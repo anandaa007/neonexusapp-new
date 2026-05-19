@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neo Nexus 36.1 — Organizer Command</title>
+  <meta name="description" content="Neo Nexus 36.1 Organizer Command — Event management dashboard for check-in, QR generation, scanning, communications and diagnostics." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- ExcelJS CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+</head>
+<body>
+  <!-- ── SECURITY GATE (LOGIN OVERLAY) ── -->
+  <div id="login-overlay" class="login-overlay">
+    <div class="login-box">
+      <div style="text-align: center; margin-bottom: 20px;">
+        <span class="label-tag" style="color: var(--electric-cyan);">ORGANIZER COMMAND</span>
+        <h2 style="font-size: 24px; font-weight: 800; color: var(--white); margin-top: 4px;">Security Portal</h2>
+      </div>
+      <div class="form-group">
+        <label class="neo-label">Operational Role</label>
+        <select id="login-role" class="neo-input" style="background: var(--surface-dark); color: var(--white);">
+          <option value="admin">Supreme Administrator</option>
+          <option value="registration">Registration Operator (Check-In/Out)</option>
+          <option value="food">Catering Operator (Meals)</option>
+          <option value="hospitality">Hospitality Operator (Swag/Lodging)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="neo-label">Access Passcode</label>
+        <input type="password" id="login-passcode" class="neo-input" placeholder="••••••••" />
+      </div>
+      <button class="btn-primary" onclick="loginUser()">
+        Authorize Access
+      </button>
+      <p id="login-error" class="hidden" style="color: var(--error-red); font-size: 13px; margin-top: 12px; text-align: center; font-weight: 500;"></p>
+    </div>
+  </div>
+
+  <!-- Role Status Bar -->
+  <div id="role-status-bar" class="hidden" style="background: var(--surface-dark); border-bottom: 1.5px solid var(--surface-variant); padding: 8px 16px; display: flex; justify-content: space-between; align-items: center; z-index: 99; max-width: 480px; margin: 0 auto;">
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <span class="pulse-dot" style="background: var(--electric-cyan);"></span>
+      <span class="neo-label" style="margin: 0; font-size: 12px; font-weight: 700; color: var(--white);" id="current-role-badge">Admin Mode</span>
+    </div>
+    <button class="btn-text" style="font-size: 11px; padding: 2px 8px; color: var(--error-red); font-weight: 600;" onclick="logoutUser()">Log Out</button>
+  </div>
+
+  <!-- ── APP SHELL ── -->
+  <div id="app">
+
+    <!-- ── SCREENS ── -->
+    <main id="screen-container">
+
+      <!-- DASHBOARD -->
+      <section id="screen-dashboard" class="screen active">
+        <div class="screen-header">
+          <span class="label-tag">NEO NEXUS</span>
+          <h1 class="screen-title">Nerve Center</h1>
+        </div>
+        <div class="stat-cards" id="dashboard-cards">
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+        </div>
+        <div class="event-banner" id="event-banner">
+          <span class="label-tag" style="color: var(--electric-cyan)">EVENT STATUS</span>
+          <div class="banner-row">
+            <span class="pulse-dot"></span>
+            <span class="banner-title">Neo Nexus 36.1 — LIVE</span>
+          </div>
+          <p class="banner-sub">All systems operational</p>
+        </div>
+      </section>
+
+      <!-- QR GENERATION -->
+      <section id="screen-qrgen" class="screen">
+        <div class="screen-header">
+          <span class="label-tag">QR GENERATION</span>
+          <h1 class="screen-title">ID Cards &amp; Emails</h1>
+        </div>
+        <div class="tab-selector" id="qr-tabs">
+          <button class="tab-btn active" data-tab="qr-custom">Custom</button>
+          <button class="tab-btn" data-tab="qr-list">From List</button>
+          <button class="tab-btn" data-tab="qr-bulk" id="tab-qr-bulk">Bulk Excel</button>
+        </div>
+
+        <!-- Custom Tab -->
+        <div id="qr-custom" class="tab-content active">
+          <div class="form-group">
+            <label class="neo-label">Participant UID (e.g. NN-2026-001)</label>
+            <input type="text" id="qr-uid" class="neo-input" placeholder="NN-2026-001" />
+          </div>
+          <div class="form-group">
+            <label class="neo-label">Full Name</label>
+            <input type="text" id="qr-name" class="neo-input" placeholder="Arjun Sharma" />
+          </div>
+          <div class="form-group">
+            <label class="neo-label">Team / Role</label>
+            <input type="text" id="qr-team" class="neo-input" placeholder="Tech / Mentor" />
+          </div>
+          <button id="btn-generate-qr" class="btn-primary" onclick="generateCustomQR()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h7v7H3zm1 1v5h5V4zm1 1h3v3H5zm8-2h7v7h-7zm1 1v5h5V4zm1 1h3v3h-3zM3 13h7v7H3zm1 1v5h5v-5zm1 1h3v3H5zm13-1h1v1h-1zm-3 0h1v1h-1zm1 1h1v1h-1zm-1 1h1v1h-1zm1 1h1v1h-1zm1-1h1v1h-1zm1 1h1v1h-1zm-1 1h1v1h-1zm1 1h1v1h-1zm-3-3h1v1h-1zm0 2h1v1h-1zm0 2h1v1h-1z"/></svg>
+            Generate QR Code
+          </button>
+          <div id="qr-output" class="qr-output hidden">
+            <div class="qr-box">
+              <canvas id="qr-canvas"></canvas>
+            </div>
+            <p id="qr-uid-label" class="qr-uid-label"></p>
+            <button class="btn-outline" onclick="downloadQR()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+              Download QR
+            </button>
+          </div>
+        </div>
+
+        <!-- From List Tab -->
+        <div id="qr-list" class="tab-content">
+          <div id="participant-list" class="participant-list"></div>
+          <div id="qr-list-output" class="qr-output hidden">
+            <div class="qr-box">
+              <canvas id="qr-canvas-list"></canvas>
+            </div>
+            <p id="qr-list-uid-label" class="qr-uid-label"></p>
+            <button class="btn-outline" onclick="downloadQRList()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+              Download QR
+            </button>
+          </div>
+        </div>
+
+        <!-- Bulk Excel Tab -->
+        <div id="qr-bulk" class="tab-content">
+          <div class="bulk-warning" style="margin-bottom: 20px;">
+            <span class="label-tag" style="color:var(--electric-cyan)">📊 BULK QR GENERATION</span>
+            <p class="broadcast-warning-text" style="margin-top: 4px;">Download our spreadsheet template, fill in your participant details, and upload it. We'll generate an Excel sheet containing embedded QR codes.</p>
+          </div>
+          <button class="btn-outline" style="width: 100%; margin-bottom: 16px;" onclick="downloadTemplateExcel()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/></svg>
+            Download Excel Template
+          </button>
+          <div class="form-group">
+            <label class="neo-label">Upload Filled Template (.xlsx)</label>
+            <input type="file" id="bulk-excel-file" class="neo-input" accept=".xlsx" style="padding: 10px;" />
+          </div>
+          <div class="form-group" id="bulk-sync-group">
+            <label class="neo-switch" style="display: inline-block; vertical-align: middle; margin-right: 8px;">
+              <input type="checkbox" id="bulk-sync-checkbox" checked />
+              <span class="neo-switch-slider"></span>
+            </label>
+            <span class="neo-label" style="display: inline-block; vertical-align: middle;">Sync participants directly to Google Sheet</span>
+          </div>
+          <button id="btn-generate-bulk" class="btn-primary" onclick="generateBulkExcel()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.53c-.26-.81-1-1.4-1.9-1.4h-1v-3c0-.55-.45-1-1-1h-6v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.4z"/></svg>
+            Process &amp; Download Excel with QRs
+          </button>
+          <div id="bulk-progress-container" class="hidden" style="margin-top: 16px;">
+            <p class="neo-label" id="bulk-progress-text">Processing: 0%</p>
+            <div class="stat-progress-track">
+              <div class="stat-progress-bar" id="bulk-progress-bar" style="background: var(--electric-cyan); width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCANNER -->
+      <section id="screen-scanner" class="screen">
+        <div class="screen-header">
+          <span class="label-tag">SCANNER</span>
+          <h1 class="screen-title">Universal Logistics</h1>
+        </div>
+        <div class="scan-mode-toggle" id="scan-mode-toggle">
+          <button class="mode-btn active" data-mode="CHECK_IN" style="--mode-color: var(--entry-color)">Check-In</button>
+          <button class="mode-btn" data-mode="CHECK_OUT" style="--mode-color: var(--electric-cyan)">Check-Out</button>
+          <button class="mode-btn" data-mode="BF" style="--mode-color: var(--lunch-color)">Breakfast</button>
+          <button class="mode-btn" data-mode="LUNCH" style="--mode-color: var(--lunch-color)">Lunch</button>
+          <button class="mode-btn" data-mode="DINNER" style="--mode-color: var(--dinner-color)">Dinner</button>
+          <button class="mode-btn" data-mode="HOSPITALITY" style="--mode-color: var(--swag-color)">Hospitality</button>
+        </div>
+        <div class="bulk-toggle-row">
+          <div>
+            <p class="bulk-title">Bulk Mode</p>
+            <p class="bulk-sub" id="bulk-sub-text">Camera pauses after each scan</p>
+          </div>
+          <label class="neo-switch">
+            <input type="checkbox" id="bulk-toggle" onchange="toggleBulkMode()" />
+            <span class="neo-switch-slider"></span>
+          </label>
+        </div>
+        <div class="camera-box" id="camera-box">
+          <video id="scanner-video" autoplay playsinline muted></video>
+          <canvas id="scanner-canvas" style="display:none"></canvas>
+          <div class="scan-frame"></div>
+          <div class="scan-processing hidden" id="scan-processing">
+            <div class="spinner"></div>
+          </div>
+        </div>
+        <button class="btn-primary" id="btn-start-camera" onclick="startCamera()" style="margin-top:12px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+          Start Camera
+        </button>
+        <div class="scan-result-card" id="scan-result-card">
+          <p id="scan-result-text" class="scan-result-text dim">Point camera at a participant QR code</p>
+          <button class="btn-text hidden" id="btn-dismiss-scan" onclick="dismissScanResult()">Dismiss</button>
+        </div>
+      </section>
+
+      <!-- COMMUNICATIONS -->
+      <section id="screen-comms" class="screen">
+        <div class="screen-header">
+          <span class="label-tag">COMMUNICATIONS</span>
+          <h1 class="screen-title">Team Management</h1>
+        </div>
+        <div class="tab-selector" id="comms-tabs">
+          <button class="tab-btn active" data-tab="comms-groups">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right:5px"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+            Staff Groups
+          </button>
+          <button class="tab-btn" data-tab="comms-broadcast">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right:5px"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>
+            Broadcast
+          </button>
+        </div>
+
+        <!-- Staff Groups -->
+        <div id="comms-groups" class="tab-content active">
+          <div id="group-list-view">
+            <div class="group-list" id="group-list"></div>
+          </div>
+          <div id="chat-view" class="hidden">
+            <div class="chat-header">
+              <button class="btn-icon" onclick="backToGroups()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+              </button>
+              <span id="chat-group-name" class="chat-group-name"></span>
+            </div>
+            <div class="chat-messages" id="chat-messages"></div>
+            <div class="chat-input-row">
+              <input type="text" id="chat-input" class="neo-input chat-input" placeholder="Message..." onkeydown="if(event.key==='Enter') sendMessage()" />
+              <button class="btn-send" onclick="sendMessage()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Broadcast -->
+        <div id="comms-broadcast" class="tab-content">
+          <div class="broadcast-warning">
+            <span class="label-tag" style="color:var(--warning-amber)">⚠️ BROADCAST ALERT</span>
+            <p class="broadcast-warning-text">This message will be sent to all participants via email/SMS.</p>
+          </div>
+          <div class="form-group" style="margin-top:20px">
+            <label class="neo-label">Broadcast Message</label>
+            <textarea id="broadcast-text" class="neo-textarea" rows="6" placeholder="e.g. Lunch is now being served at Hall B. Please proceed in an orderly manner." oninput="updateCharCount()"></textarea>
+            <p class="char-count" id="char-count">0 characters</p>
+          </div>
+          <button class="btn-warning" id="btn-broadcast" onclick="sendBroadcast()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            Send Broadcast Alert
+          </button>
+          <div id="broadcast-success" class="success-banner hidden">✓ Broadcast queued successfully</div>
+        </div>
+      </section>
+
+      <!-- ADMIN PANEL (DIAGNOSTICS & SETTINGS) -->
+      <section id="screen-diagnostics" class="screen">
+        <div class="screen-header">
+          <span class="label-tag">ADMIN CONTROL</span>
+          <h1 class="screen-title">Admin Panel</h1>
+        </div>
+        <div class="tab-selector" id="admin-tabs" style="margin-bottom: 20px;">
+          <button class="tab-btn active" data-tab="admin-sync">Sheets Sync</button>
+          <button class="tab-btn" data-tab="admin-diag">Diagnostics</button>
+          <button class="tab-btn" data-tab="admin-reports">Logs &amp; Reports</button>
+        </div>
+
+        <!-- Sheets Sync Tab -->
+        <div id="admin-sync" class="tab-content active">
+          <div class="form-group">
+            <label class="neo-label">Google Apps Script Web App URL</label>
+            <input type="text" id="sheet-api-url" class="neo-input" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+            <button class="btn-primary" style="flex: 1;" onclick="testSheetConnection()">Test Connection</button>
+            <button class="btn-outline" style="flex: 1;" onclick="syncLocalLogsToSheet()">Sync Local Logs</button>
+          </div>
+          <p id="connection-status" class="diag-result hidden" style="margin-top: 0; margin-bottom: 20px;"></p>
+
+          <div class="broadcast-warning" style="margin-top: 10px;">
+            <span class="label-tag" style="color:var(--warning-amber)">📄 How to set up Google Sheets Integration</span>
+            <p class="broadcast-warning-text" style="font-size: 12px; margin-top: 6px; line-height: 1.4;">
+              1. Open a Google Sheet.<br>
+              2. Go to <strong>Extensions &gt; Apps Script</strong>.<br>
+              3. Copy the script code from the template below.<br>
+              4. Click <strong>Deploy &gt; New deployment</strong>.<br>
+              5. Select type <strong>Web app</strong>, configure: <em>Execute as: Me</em>, <em>Who has access: Anyone</em>.<br>
+              6. Deploy, copy the Web App URL and paste it above.
+            </p>
+            <button class="btn-outline" style="margin-top: 10px; width: 100%; border-color: var(--warning-amber); color: var(--warning-amber);" onclick="copyAppsScriptCode()">
+              Copy Apps Script Template Code
+            </button>
+          </div>
+        </div>
+
+        <!-- System Diagnostics Tab -->
+        <div id="admin-diag" class="tab-content">
+          <div class="diag-cards">
+            <div class="diag-card" id="diag-latency">
+              <div class="diag-card-header">
+                <div class="diag-icon" style="--diag-color: var(--electric-cyan)">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3c-1.65-1.66-4.34-1.66-6 0zm-4-4l2 2c2.76-2.76 7.24-2.76 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>
+                </div>
+                <div>
+                  <p class="diag-title">Latency Check</p>
+                  <p class="diag-desc">Measures round-trip time to Firebase/Sheets Web App</p>
+                </div>
+              </div>
+              <button class="btn-diag" style="--diag-color: var(--electric-cyan)" onclick="runLatencyCheck()">Run Latency Check</button>
+              <p class="diag-result hidden" id="latency-result"></p>
+            </div>
+
+            <div class="diag-card" id="diag-dummy">
+              <div class="diag-card-header">
+                <div class="diag-icon" style="--diag-color: var(--lunch-color)">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg>
+                </div>
+                <div>
+                  <p class="diag-title">Dummy Scan</p>
+                  <p class="diag-desc">Practice scanning without affecting real participant data</p>
+                </div>
+              </div>
+              <button class="btn-diag" style="--diag-color: var(--lunch-color)" onclick="runDummyScan()">Run Dummy Scan</button>
+              <p class="diag-result hidden" id="dummy-result"></p>
+            </div>
+
+            <div class="diag-card" id="diag-push">
+              <div class="diag-card-header">
+                <div class="diag-icon" style="--diag-color: var(--swag-color)">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+                </div>
+                <div>
+                  <p class="diag-title">System Ping Test</p>
+                  <p class="diag-desc">Sends a local test ping to verify FCM is live on this device</p>
+                </div>
+              </div>
+              <button class="btn-diag" style="--diag-color: var(--swag-color)" onclick="runPushTest()">Send Test Ping</button>
+              <p class="diag-result hidden" id="push-result"></p>
+            </div>
+          </div>
+
+          <p class="label-tag" style="color:var(--on-surface-dim); margin-top:24px; margin-bottom:12px">RECENT TESTS</p>
+          <div id="recent-tests-list">
+            <div class="empty-state">No tests run yet</div>
+          </div>
+        </div>
+
+        <!-- Logs & Reports Tab -->
+        <div id="admin-reports" class="tab-content">
+          <div class="stat-card" style="margin-bottom: 16px;">
+            <span class="stat-card-label" style="display: block; margin-bottom: 8px;">Scan Database Status</span>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span id="log-count-total" style="font-size: 28px; font-weight: 700; color: var(--electric-cyan);">0</span>
+              <span class="neo-label">Total Logged Scans</span>
+            </div>
+          </div>
+          <button class="btn-primary" style="margin-bottom: 12px;" onclick="downloadReportExcel()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/></svg>
+            Export All Logs to Excel
+          </button>
+          <button class="btn-warning" style="background: rgba(255, 82, 82, 0.15); border: 1.5px solid var(--error-red); color: var(--error-red);" onclick="clearAllScanLogs()">
+            ⚠ Reset and Clear Local Logs
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ── BOTTOM NAV ── -->
+    <nav id="bottom-nav">
+      <button class="nav-btn active" data-screen="dashboard" onclick="navigate('dashboard', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-btn" data-screen="qrgen" onclick="navigate('qrgen', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h7v7H3zm1 1v5h5V4zm1 1h3v3H5zm8-2h7v7h-7zm1 1v5h5V4zm1 1h3v3h-3zM3 13h7v7H3zm1 1v5h5v-5zm1 1h3v3H5zm13-1h1v1h-1zm-3 0h1v1h-1zm1 1h1v1h-1zm-1 1h1v1h-1zm1 1h1v1h-1zm1-1h1v1h-1zm1 1h1v1h-1zm-1 1h1v1h-1zm1 1h1v1h-1zm-3-3h1v1h-1zm0 2h1v1h-1zm0 2h1v1h-1z"/></svg>
+        <span>QR Gen</span>
+      </button>
+      <button class="nav-btn" data-screen="scanner" onclick="navigate('scanner', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg>
+        <span>Scanner</span>
+      </button>
+      <button class="nav-btn" data-screen="comms" onclick="navigate('comms', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+        <span>Comms</span>
+      </button>
+      <button class="nav-btn" id="nav-btn-admin" data-screen="diagnostics" onclick="navigate('diagnostics', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 16h-2v-2h2v2zm0-4h-2V7h2v7z"/></svg>
+        <span>Admin Panel</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <!-- CDN Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
